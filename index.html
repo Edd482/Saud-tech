@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0fbe7c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SaudeTech" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>SaudeTech — Recepção</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --verde:     #0fbe7c;
+      --verde-esc: #0a9460;
+      --fundo:     #f4f7f5;
+      --branco:    #ffffff;
+      --texto:     #0f1f17;
+      --sub:       #5a7a68;
+      --borda:     #d5e5dc;
+      --erro:      #e53e3e;
+      --urgente:   #f59e0b;
+      --sombra:    0 2px 12px rgba(15,190,124,0.10);
+      --radius:    14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--fundo);
+      color: var(--texto);
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: var(--verde);
+      padding: 20px 20px 16px;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 8px rgba(10,148,96,0.18);
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; }
+    .logo { font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+    .logo span { opacity: 0.75; font-weight: 500; }
+    .status-pill {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
+      background: rgba(255,255,255,0.22); color: #fff; letter-spacing: 0.3px;
+    }
+    .status-pill.offline { background: rgba(245,158,11,0.85); }
+
+    /* ── SEARCH BAR ── */
+    .search-wrap { margin-top: 14px; position: relative; }
+    .search-wrap input {
+      width: 100%; padding: 13px 16px 13px 42px;
+      border-radius: 10px; border: none;
+      background: rgba(255,255,255,0.22);
+      color: #fff; font-size: 15px; font-family: inherit;
+      outline: none;
+    }
+    .search-wrap input::placeholder { color: rgba(255,255,255,0.65); }
+    .search-icon {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      width: 18px; height: 18px; fill: rgba(255,255,255,0.7);
+      pointer-events: none;
+    }
+
+    /* ── MAIN ── */
+    .main { padding: 20px 16px 100px; }
+
+    /* ── STATS ── */
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--branco); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--sombra);
+    }
+    .stat-num { font-size: 26px; font-weight: 800; color: var(--verde); line-height: 1; }
+    .stat-label { font-size: 12px; color: var(--sub); margin-top: 4px; font-weight: 500; }
+
+    /* ── SECTION TITLE ── */
+    .section-title {
+      font-size: 12px; font-weight: 700; color: var(--sub);
+      text-transform: uppercase; letter-spacing: 1px;
+      margin: 20px 0 10px;
+    }
+
+    /* ── PATIENT CARD ── */
+    .paciente-card {
+      background: var(--branco); border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 10px;
+      box-shadow: var(--sombra); cursor: pointer;
+      display: flex; align-items: center; gap: 14px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      border: 1.5px solid transparent;
+      animation: slideIn 0.25s ease;
+    }
+    .paciente-card:active { transform: scale(0.98); }
+    .paciente-card.selected { border-color: var(--verde); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .avatar {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px; font-weight: 700; flex-shrink: 0;
+      color: #fff;
+    }
+    .avatar.m { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+    .avatar.f { background: linear-gradient(135deg, #ec4899, #be185d); }
+    .avatar.o { background: linear-gradient(135deg, #8b5cf6, #5b21b6); }
+
+    .card-info { flex: 1; min-width: 0; }
+    .card-nome { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta { font-size: 12px; color: var(--sub); margin-top: 2px; }
+    .card-num {
+      font-size: 11px; font-weight: 700;
+      background: var(--fundo); color: var(--verde-esc);
+      padding: 3px 8px; border-radius: 6px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center; padding: 40px 20px;
+      color: var(--sub); font-size: 14px; line-height: 1.6;
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
+
+    /* ── FAB ── */
+    .fab {
+      position: fixed; bottom: 28px; right: 20px;
+      width: 60px; height: 60px; border-radius: 50%;
+      background: var(--verde); color: #fff;
+      font-size: 30px; font-weight: 300;
+      border: none; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(10,148,96,0.45);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.15s, box-shadow 0.15s;
+      z-index: 200;
+    }
+    .fab:active { transform: scale(0.93); box-shadow: 0 3px 10px rgba(10,148,96,0.35); }
+
+    /* ── MODAL OVERLAY ── */
+    .overlay {
+      display: none; position: fixed; inset: 0; z-index: 300;
+      background: rgba(15,31,23,0.55); backdrop-filter: blur(2px);
+      align-items: flex-end; justify-content: center;
+    }
+    .overlay.open { display: flex; }
+
+    /* ── SHEET (bottom) ── */
+    .sheet {
+      background: var(--branco); border-radius: 22px 22px 0 0;
+      width: 100%; max-width: 480px;
+      max-height: 92vh; overflow-y: auto;
+      padding: 0 0 32px;
+      animation: slideUp 0.3s cubic-bezier(0.32,0.72,0,1);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+    .sheet-handle {
+      width: 38px; height: 4px; border-radius: 2px;
+      background: var(--borda); margin: 12px auto 0;
+    }
+    .sheet-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 20px 10px;
+    }
+    .sheet-title { font-size: 18px; font-weight: 800; }
+    .btn-fechar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--fundo); border: none; cursor: pointer;
+      font-size: 18px; display: flex; align-items: center; justify-content: center;
+      color: var(--sub);
+    }
+
+    /* ── FORM ── */
+    .form-body { padding: 8px 20px 0; }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block; font-size: 12px; font-weight: 700;
+      color: var(--sub); text-transform: uppercase; letter-spacing: 0.7px;
+      margin-bottom: 6px;
+    }
+    .field input, .field select {
+      width: 100%; padding: 14px 16px;
+      border: 1.5px solid var(--borda); border-radius: 10px;
+      font-size: 16px; font-family: inherit; color: var(--texto);
+      background: var(--branco); outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus, .field select:focus { border-color: var(--verde); }
+    .field input.erro { border-color: var(--erro); }
+
+    .genero-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .genero-btn {
+      padding: 12px 0; border-radius: 10px; border: 1.5px solid var(--borda);
+      background: var(--branco); font-size: 14px; font-weight: 600;
+      cursor: pointer; text-align: center; transition: all 0.15s;
+      color: var(--sub);
+    }
+    .genero-btn.ativo {
+      background: var(--verde); border-color: var(--verde);
+      color: #fff;
+    }
+
+    .btn-guardar {
+      width: 100%; padding: 16px;
+      background: var(--verde); color: #fff;
+      border: none; border-radius: 12px;
+      font-size: 17px; font-weight: 700; font-family: inherit;
+      cursor: pointer; margin-top: 8px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-guardar:active { background: var(--verde-esc); transform: scale(0.98); }
+
+    .msg-erro { font-size: 12px; color: var(--erro); margin-top: 4px; }
+
+    /* ── FICHA VIEW ── */
+    .ficha-header {
+      padding: 24px 20px 16px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      border-bottom: 1px solid var(--borda);
+    }
+    .ficha-avatar {
+      width: 72px; height: 72px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 800; color: #fff;
+    }
+    .ficha-nome { font-size: 20px; font-weight: 800; text-align: center; }
+    .ficha-num {
+      font-size: 13px; font-weight: 700; color: var(--verde-esc);
+      background: #e6f7f0; padding: 4px 12px; border-radius: 20px;
+    }
+
+    .ficha-dados { padding: 20px; }
+    .dado-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid var(--fundo);
+    }
+    .dado-row:last-child { border-bottom: none; }
+    .dado-label { font-size: 12px; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; }
+    .dado-valor { font-size: 15px; font-weight: 600; }
+
+    .btn-editar {
+      display: block; width: calc(100% - 40px); margin: 0 20px;
+      padding: 14px; border-radius: 12px;
+      border: 1.5px solid var(--verde); background: transparent;
+      color: var(--verde); font-size: 16px; font-weight: 700;
+      font-family: inherit; cursor: pointer;
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--texto); color: #fff;
+      padding: 12px 20px; border-radius: 10px;
+      font-size: 14px; font-weight: 600;
+      opacity: 0; transition: all 0.3s; z-index: 999;
+      white-space: nowrap; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.sucesso { background: var(--verde-esc); }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-top">
+    <div class="logo">SaudeTech <span>Recepção</span></div>
+    <div class="status-pill" id="statusPill">● Online</div>
+  </div>
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" stroke="rgba(255,255,255,0.7)" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    <input type="search" id="campoBusca" placeholder="Buscar paciente por nome..." oninput="filtrarPacientes()" autocomplete="off" />
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-num" id="totalPacientes">0</div>
+      <div class="stat-label">Pacientes registados</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="totalHoje">0</div>
+      <div class="stat-label">Registados hoje</div>
+    </div>
+  </div>
+
+  <div class="section-title">Pacientes</div>
+  <div id="listaPacientes"></div>
+</main>
+
+<!-- FAB -->
+<button class="fab" onclick="abrirFormulario()" title="Novo Paciente">+</button>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- OVERLAY FORMULÁRIO -->
+<div class="overlay" id="overlayForm" onclick="fecharSeClicarFora(event, 'overlayForm')">
+  <div class="sheet" id="sheetForm">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title" id="formTitulo">Novo Paciente</div>
+      <button class="btn-fechar" onclick="fecharOverlay('overlayForm')">✕</button>
+    </div>
+    <div class="form-body">
+      <input type="hidden" id="editandoId" value="" />
+
+      <div class="field">
+        <label>Nome Completo *</label>
+        <input type="text" id="fNome" placeholder="Ex: Maria José Cumbe" autocomplete="off" />
+        <div class="msg-erro" id="erroNome"></div>
+      </div>
+
+      <div class="field">
+        <label>Idade *</label>
+        <input type="number" id="fIdade" placeholder="Ex: 34" min="0" max="120" />
+        <div class="msg-erro" id="erroIdade"></div>
+      </div>
+
+      <div class="field">
+        <label>Género *</label>
+        <div class="genero-group">
+          <button class="genero-btn" id="btnH" onclick="selGenero('M')">♂ Homem</button>
+          <button class="genero-btn" id="btnF" onclick="selGenero('F')">♀ Mulher</button>
+          <button class="genero-btn" id="btnO" onclick="selGenero('O')">Outro</button>
+        </div>
+        <div class="msg-erro" id="erroGenero"></div>
+      </div>
+
+      <div class="field">
+        <label>Contacto (Telemóvel)</label>
+        <input type="tel" id="fContacto" placeholder="Ex: 84 123 4567" />
+      </div>
+
+      <div class="field">
+        <label>Bairro / Localidade</label>
+        <input type="text" id="fBairro" placeholder="Ex: Sommerschield, Polana" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label>Cidade</label>
+        <input type="text" id="fCidade" placeholder="Ex: Maputo, Beira, Nampula" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label>Província</label>
+        <select id="fProvincia">
+          <option value="">— Seleccionar —</option>
+          <option>Maputo Cidade</option>
+          <option>Maputo Província</option>
+          <option>Gaza</option>
+          <option>Inhambane</option>
+          <option>Sofala</option>
+          <option>Manica</option>
+          <option>Tete</option>
+          <option>Zambézia</option>
+          <option>Nampula</option>
+          <option>Cabo Delgado</option>
+          <option>Niassa</option>
+          <option>Outra</option>
+        </select>
+      </div>
+
+      <button class="btn-guardar" onclick="guardarPaciente()">Guardar Paciente</button>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY FICHA -->
+<div class="overlay" id="overlayFicha" onclick="fecharSeClicarFora(event, 'overlayFicha')">
+  <div class="sheet" id="sheetFicha">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">Ficha do Paciente</div>
+      <button class="btn-fechar" onclick="fecharOverlay('overlayFicha')">✕</button>
+    </div>
+    <div class="ficha-header">
+      <div class="ficha-avatar" id="fichaAvatar"></div>
+      <div class="ficha-nome" id="fichaNome"></div>
+      <div class="ficha-num" id="fichaNum"></div>
+    </div>
+    <div class="ficha-dados" id="fichaDados"></div>
+    <button class="btn-editar" onclick="editarPaciente()">✏️ Editar Dados</button>
+  </div>
+</div>
+
+<script>
+  // ── STORAGE ──
+  const CHAVE = 'saudetech_pacientes';
+  let pacientes = [];
+  let generoSel = '';
+  let pacienteAberto = null;
+
+  function carregar() {
+    try {
+      const raw = localStorage.getItem(CHAVE);
+      pacientes = raw ? JSON.parse(raw) : [];
+    } catch(e) { pacientes = []; }
+  }
+
+  function guardar() {
+    localStorage.setItem(CHAVE, JSON.stringify(pacientes));
+  }
+
+  // ── NÚMERO DE PROCESSO ──
+  function gerarNumero() {
+    const max = pacientes.reduce((m, p) => {
+      const n = parseInt((p.numero || '').replace('PT-','')) || 0;
+      return Math.max(m, n);
+    }, 0);
+    return 'PT-' + String(max + 1).padStart(4, '0');
+  }
+
+  // ── INICIAIS ──
+  function iniciais(nome) {
+    const parts = nome.trim().split(' ');
+    if (parts.length === 1) return parts[0][0].toUpperCase();
+    return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+  }
+
+  function corAvatar(genero) {
+    return genero === 'M' ? 'm' : genero === 'F' ? 'f' : 'o';
+  }
+
+  // ── RENDER ──
+  function renderLista(lista) {
+    const el = document.getElementById('listaPacientes');
+    if (lista.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">🏥</div>Nenhum paciente encontrado.<br>Prima <b>+</b> para registar o primeiro.</div>`;
+      return;
+    }
+    el.innerHTML = lista.map(p => `
+      <div class="paciente-card" onclick="verFicha('${p.id}')">
+        <div class="avatar ${corAvatar(p.genero)}">${iniciais(p.nome)}</div>
+        <div class="card-info">
+          <div class="card-nome">${p.nome}</div>
+          <div class="card-meta">${p.idade} anos · ${p.genero === 'M' ? 'Homem' : p.genero === 'F' ? 'Mulher' : 'Outro'}${p.contacto ? ' · ' + p.contacto : ''}</div>
+        </div>
+        <div class="card-num">${p.numero}</div>
+      </div>
+    `).join('');
+  }
+
+  function atualizarStats() {
+    const hoje = new Date().toDateString();
+    document.getElementById('totalPacientes').textContent = pacientes.length;
+    document.getElementById('totalHoje').textContent = pacientes.filter(p => new Date(p.dataCriacao).toDateString() === hoje).length;
+  }
+
+  function filtrarPacientes() {
+    const q = document.getElementById('campoBusca').value.toLowerCase().trim();
+    const res = q ? pacientes.filter(p => p.nome.toLowerCase().includes(q) || p.numero.toLowerCase().includes(q)) : [...pacientes].reverse();
+    renderLista(res);
+  }
+
+  // ── FORMULÁRIO ──
+  function abrirFormulario() {
+    document.getElementById('editandoId').value = '';
+    document.getElementById('formTitulo').textContent = 'Novo Paciente';
+    document.getElementById('fNome').value = '';
+    document.getElementById('fIdade').value = '';
+    document.getElementById('fContacto').value = '';
+    document.getElementById('fBairro').value = '';
+    document.getElementById('fCidade').value = '';
+    document.getElementById('fProvincia').value = '';
+    generoSel = '';
+    ['btnH','btnF','btnO'].forEach(b => document.getElementById(b).classList.remove('ativo'));
+    ['erroNome','erroIdade','erroGenero'].forEach(e => document.getElementById(e).textContent = '');
+    ['fNome','fIdade'].forEach(f => document.getElementById(f).classList.remove('erro'));
+    document.getElementById('overlayForm').classList.add('open');
+    setTimeout(() => document.getElementById('fNome').focus(), 350);
+  }
+
+  function fecharOverlay(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function fecharSeClicarFora(e, id) {
+    if (e.target === document.getElementById(id)) fecharOverlay(id);
+  }
+
+  function selGenero(g) {
+    generoSel = g;
+    document.getElementById('btnH').classList.toggle('ativo', g === 'M');
+    document.getElementById('btnF').classList.toggle('ativo', g === 'F');
+    document.getElementById('btnO').classList.toggle('ativo', g === 'O');
+    document.getElementById('erroGenero').textContent = '';
+  }
+
+  function validar() {
+    let ok = true;
+    const nome = document.getElementById('fNome').value.trim();
+    const idade = document.getElementById('fIdade').value;
+
+    if (!nome || nome.length < 2) {
+      document.getElementById('erroNome').textContent = 'Insere o nome completo';
+      document.getElementById('fNome').classList.add('erro');
+      ok = false;
+    } else {
+      document.getElementById('erroNome').textContent = '';
+      document.getElementById('fNome').classList.remove('erro');
+    }
+
+    if (!idade || isNaN(idade) || idade < 0 || idade > 120) {
+      document.getElementById('erroIdade').textContent = 'Insere uma idade válida';
+      document.getElementById('fIdade').classList.add('erro');
+      ok = false;
+    } else {
+      document.getElementById('erroIdade').textContent = '';
+      document.getElementById('fIdade').classList.remove('erro');
+    }
+
+    if (!generoSel) {
+      document.getElementById('erroGenero').textContent = 'Selecciona o género';
+      ok = false;
+    }
+
+    return ok;
+  }
+
+  function guardarPaciente() {
+    if (!validar()) return;
+
+    const editId = document.getElementById('editandoId').value;
+    const dados = {
+      nome: document.getElementById('fNome').value.trim(),
+      idade: parseInt(document.getElementById('fIdade').value),
+      genero: generoSel,
+      contacto: document.getElementById('fContacto').value.trim(),
+      bairro: document.getElementById('fBairro').value.trim(),
+      cidade: document.getElementById('fCidade').value.trim(),
+      provincia: document.getElementById('fProvincia').value,
+    };
+
+    if (editId) {
+      const idx = pacientes.findIndex(p => p.id === editId);
+      if (idx > -1) { pacientes[idx] = { ...pacientes[idx], ...dados }; }
+      mostrarToast('Dados actualizados', 'sucesso');
+    } else {
+      const novo = {
+        id: Date.now().toString(),
+        numero: gerarNumero(),
+        dataCriacao: new Date().toISOString(),
+        ...dados
+      };
+      pacientes.push(novo);
+      mostrarToast('Paciente registado: ' + novo.numero, 'sucesso');
+    }
+
+    guardar();
+    fecharOverlay('overlayForm');
+    filtrarPacientes();
+    atualizarStats();
+  }
+
+  // ── FICHA ──
+  function verFicha(id) {
+    pacienteAberto = pacientes.find(p => p.id === id);
+    if (!pacienteAberto) return;
+    const p = pacienteAberto;
+
+    const av = document.getElementById('fichaAvatar');
+    av.textContent = iniciais(p.nome);
+    av.className = 'ficha-avatar avatar ' + corAvatar(p.genero);
+
+    document.getElementById('fichaNome').textContent = p.nome;
+    document.getElementById('fichaNum').textContent = p.numero;
+
+    const generoTexto = p.genero === 'M' ? 'Homem' : p.genero === 'F' ? 'Mulher' : 'Outro';
+    const dataReg = new Date(p.dataCriacao).toLocaleDateString('pt-MZ', { day:'2-digit', month:'2-digit', year:'numeric' });
+
+    // Morada composta
+    const moradaParts = [p.bairro, p.cidade, p.provincia].filter(Boolean);
+    const morada = moradaParts.length ? moradaParts.join(', ') : '—';
+
+    document.getElementById('fichaDados').innerHTML = `
+      <div class="dado-row"><span class="dado-label">Idade</span><span class="dado-valor">${p.idade} anos</span></div>
+      <div class="dado-row"><span class="dado-label">Género</span><span class="dado-valor">${generoTexto}</span></div>
+      <div class="dado-row"><span class="dado-label">Contacto</span><span class="dado-valor">${p.contacto || '—'}</span></div>
+      <div class="dado-row"><span class="dado-label">Bairro</span><span class="dado-valor">${p.bairro || '—'}</span></div>
+      <div class="dado-row"><span class="dado-label">Cidade</span><span class="dado-valor">${p.cidade || '—'}</span></div>
+      <div class="dado-row"><span class="dado-label">Província</span><span class="dado-valor">${p.provincia || '—'}</span></div>
+      <div class="dado-row"><span class="dado-label">Registado em</span><span class="dado-valor">${dataReg}</span></div>
+    `;
+
+    document.getElementById('overlayFicha').classList.add('open');
+  }
+
+  function editarPaciente() {
+    if (!pacienteAberto) return;
+    const p = pacienteAberto;
+    fecharOverlay('overlayFicha');
+    setTimeout(() => {
+      document.getElementById('editandoId').value = p.id;
+      document.getElementById('formTitulo').textContent = 'Editar Paciente';
+      document.getElementById('fNome').value = p.nome;
+      document.getElementById('fIdade').value = p.idade;
+      document.getElementById('fContacto').value = p.contacto || '';
+      document.getElementById('fBairro').value = p.bairro || '';
+      document.getElementById('fCidade').value = p.cidade || '';
+      document.getElementById('fProvincia').value = p.provincia || '';
+      generoSel = p.genero;
+      ['btnH','btnF','btnO'].forEach(b => document.getElementById(b).classList.remove('ativo'));
+      if (p.genero === 'M') document.getElementById('btnH').classList.add('ativo');
+      if (p.genero === 'F') document.getElementById('btnF').classList.add('ativo');
+      if (p.genero === 'O') document.getElementById('btnO').classList.add('ativo');
+      document.getElementById('overlayForm').classList.add('open');
+    }, 200);
+  }
+
+  // ── TOAST ──
+  function mostrarToast(msg, tipo) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + (tipo || '');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // ── OFFLINE STATUS ──
+  function atualizarStatus() {
+    const pill = document.getElementById('statusPill');
+    if (navigator.onLine) {
+      pill.textContent = '● Online';
+      pill.classList.remove('offline');
+    } else {
+      pill.textContent = '⚡ Offline';
+      pill.classList.add('offline');
+    }
+  }
+  window.addEventListener('online', atualizarStatus);
+  window.addEventListener('offline', atualizarStatus);
+
+  // ── INIT ──
+  carregar();
+  atualizarStatus();
+  filtrarPacientes();
+  atualizarStats();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(() => console.log('SW registado'))
+        .catch(e => console.log('SW erro:', e));
+    });
+  }
+</script>
+</body>
+</html>
